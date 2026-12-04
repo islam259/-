@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Матрицы как инструмент моделирования</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF1F6;--panel:#FFFFFF;--ink:#14213D;--mut:#55627F;--line:#C9D2E4;--acc:#2B3FD6;--acc2:#E8A200;--grid:#D3DAEA;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1426;--panel:#171E37;--ink:#E7EBF8;--mut:#9AA6C9;--line:#2A3459;--acc:#8EA0FF;--acc2:#F2C230;--grid:#222B4A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1426;--panel:#171E37;--ink:#E7EBF8;--mut:#9AA6C9;--line:#2A3459;--acc:#8EA0FF;--acc2:#F2C230;--grid:#222B4A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+.hero{padding:56px 0 24px}
+h1{font-size:clamp(2.2rem,6.5vw,4.4rem);line-height:1.02;font-weight:800;letter-spacing:-.03em;margin:0 0 18px;max-width:14em}
+.lead{font-size:1.2rem;color:var(--mut);max-width:34em;margin:0}
+section{padding:40px 0;border-top:1px solid var(--line)}
+h2{font-size:1.7rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
+p{max-width:36em;margin:0 0 18px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.mx{display:inline-grid;gap:8px 10px;padding:6px 16px;border:solid var(--ink);border-width:0 3px;border-radius:14px;margin:6px 0 16px}
+.mx input{width:5.2rem;font:inherit;font-size:1.9rem;font-weight:700;text-align:center;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 2px}
+.mx .c{min-width:3.4rem;text-align:center;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+button{font:inherit;font-size:.95rem;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.facts{display:grid;gap:4px;margin:0;font-variant-numeric:tabular-nums}
+.facts b{color:var(--ink)}
+canvas{width:100%;max-width:480px;aspect-ratio:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:block}
+.bars{display:grid;gap:10px;margin:0 0 16px}
+.bar{display:grid;grid-template-columns:6.5rem 1fr 4.2rem;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.tr{height:14px;background:var(--grid);border-radius:7px;overflow:hidden}
+.tr i{display:block;height:100%;background:var(--acc);border-radius:7px}
+@media (prefers-reduced-motion:no-preference){.tr i{transition:width .35s ease}}
+.bar span:last-child{text-align:right;color:var(--ink);font-weight:600}
+pre{margin:0;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+footer{padding:32px 0 48px;color:var(--mut);font-size:.95rem}
+.kgrid{display:inline-grid;grid-template-columns:repeat(3,4.2rem);gap:6px;margin:0 0 14px;padding:6px 14px;border:solid var(--ink);border-width:0 3px;border-radius:14px}
+.kgrid input{width:4.2rem;font:inherit;font-size:1.05rem;font-weight:600;text-align:center;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 2px}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:640px}
+.imgs canvas{image-rendering:pixelated;max-width:none}
+figure{margin:0}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+#pg{max-width:680px;aspect-ratio:3/2;cursor:pointer}
+input[type=range]{width:min(320px,100%);accent-color:var(--acc)}
+.lbl{display:flex;gap:8px;align-items:center;color:var(--mut);flex-wrap:wrap}
+.fld{font:inherit;font-size:1.05rem;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.fld.n{width:5.2rem;text-align:center}
+.out{font:600 1.5rem/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;word-break:break-all;color:var(--ink);margin:0 0 10px}
+:root{--card:#F8FAFD;--sh:0 1px 0 #fff inset,0 18px 40px -22px rgba(20,33,61,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme='light']){--card:#121932;--sh:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -22px rgba(0,0,0,.7)}}
+:root[data-theme='dark']{--card:#121932;--sh:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -22px rgba(0,0,0,.7)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}button{transition:transform .15s,border-color .15s,box-shadow .15s}button:hover{transform:translateY(-1px);box-shadow:0 6px 16px -8px var(--acc)}}
+body{background-color:var(--bg);background-image:radial-gradient(800px 480px at 88% -4%,color-mix(in srgb,var(--acc) 24%,transparent),transparent 62%),radial-gradient(640px 400px at -6% 22%,color-mix(in srgb,var(--acc2) 20%,transparent),transparent 62%),linear-gradient(color-mix(in srgb,var(--grid) 60%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--grid) 60%,transparent) 1px,transparent 1px);background-size:auto,auto,44px 44px,44px 44px;background-repeat:no-repeat,no-repeat,repeat,repeat}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:8px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.navin{position:relative;display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.navin::-webkit-scrollbar{display:none}
+.navin a{flex:none;padding:6px 12px;border-radius:999px;color:var(--mut);text-decoration:none;font-weight:600;font-size:.92rem}
+.navin a.on{background:var(--acc);color:var(--bg)}
+#th{flex:none;width:38px;height:38px;padding:0;font-size:1.1rem;display:grid;place-items:center}
+.hero{padding:64px 0 32px}
+h1{font-size:clamp(2.4rem,8vw,5.2rem)}
+.gr{background:linear-gradient(100deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--panel) 70%,transparent);font-size:.9rem;font-weight:600;color:var(--ink)}
+.wrap{counter-reset:s}
+section{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:34px;margin:0 0 26px;box-shadow:var(--sh)}
+@media (max-width:600px){section{padding:22px 18px;border-radius:20px}}
+section h2::before{content:attr(data-n);display:block;font:600 .8rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:var(--acc);margin-bottom:8px}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.025em}
+button.p{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 60%,var(--acc2)))}
+.mx input:focus,.kgrid input:focus,.fld:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent);outline:none}
+canvas{box-shadow:var(--sh)}
+.tr{height:16px}.tr i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+pre{background:#0B1020;color:#C9D4FF;border-color:#26305A}
+footer{text-align:center}
+section{display:none}section.act{display:block}
+body:not([data-v='home']) .hero,body:not([data-v='home']) .cards{display:none}
+body.dopen{overflow:hidden}
+#bg{flex:none;width:42px;height:42px;padding:0;display:grid;place-content:center;gap:5px}
+#bg i{display:block;width:20px;height:2px;background:var(--ink);border-radius:2px}
+.brand{flex:1;font-weight:800;letter-spacing:-.02em;color:var(--ink);text-decoration:none;font-size:1.15rem}
+#ov{position:fixed;inset:0;background:rgba(8,12,28,.5);opacity:0;pointer-events:none;z-index:40}
+#dr{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);z-index:50;background:var(--card);border-right:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 20px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-102%);overflow-y:auto}
+.dopen #ov{opacity:1;pointer-events:auto}
+.dopen #dr{transform:none}
+#dr .navin{display:grid;gap:4px;overflow:visible}
+#dr .navin a{padding:12px 16px;font-size:1.05rem;border-radius:14px}
+@media (prefers-reduced-motion:no-preference){#ov{transition:opacity .25s}#dr{transition:transform .28s ease}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:0 0 40px}
+.cards a{display:grid;gap:4px;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:var(--sh)}
+.cards a:hover{border-color:var(--acc)}
+.cards small{font:600 .8rem ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--acc)}
+.cards b{font-size:1.25rem;letter-spacing:-.02em}
+.cards span{color:var(--mut);font-size:.95rem}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.pn a{color:var(--acc);font-weight:700;text-decoration:none}
+.poster{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:center;margin-top:30px;padding:clamp(22px,5vw,44px);border-radius:30px;color:#fff;background:radial-gradient(520px 320px at 100% 0,rgba(242,194,48,.35),transparent 70%),linear-gradient(135deg,#14213D 0%,#2B3FD6 100%);box-shadow:var(--sh);position:relative;overflow:hidden}
+.poster::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:36px 36px;pointer-events:none}
+.poster>*{position:relative;z-index:1}
+.poster small{display:block;font:600 .85rem ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#F2C230;margin-bottom:12px}
+.poster ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.poster li a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:-.03em;font-size:clamp(1.5rem,4.6vw,2.6rem);line-height:1.15}
+.poster li a:hover{color:#F2C230}
+.pm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;padding:12px 20px;border:solid rgba(255,255,255,.85);border-width:0 4px;border-radius:18px;font:700 clamp(1.3rem,4vw,2.1rem) ui-monospace,Menlo,monospace;text-align:center;justify-self:center}
+.pm span:nth-child(4n+1){color:#F2C230}
+@media (max-width:760px){.poster{grid-template-columns:1fr}.pm{order:-1;justify-self:start}}
+section h2{padding-bottom:14px;background:linear-gradient(90deg,var(--acc),var(--acc2)) left bottom/64px 4px no-repeat;margin-bottom:16px}
+@media (prefers-reduced-motion:no-preference){section.act{animation:pin .45s ease both}@keyframes pin{from{opacity:0;transform:translateY(14px)}}.cards a{transition:transform .2s,border-color .2s}.cards a:hover{transform:translateY(-4px)}}
+.poster li a{font-size:clamp(1.3rem,3.8vw,2.1rem)}
+#fitc{max-width:720px;aspect-ratio:3/2;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cubc{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#cubc:active{cursor:grabbing}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.gl div{display:grid;gap:4px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.gl b{font-size:1.1rem}.gl span{color:var(--mut);font-size:.97rem}
+.sub{margin:34px 0 12px;font-size:1.4rem;letter-spacing:-.02em}
+.fm{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:0 0 8px}
+.fm article{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.fm h4{margin:0 0 8px;font-size:1.1rem}
+.fm code{display:block;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:600 .92rem/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+.fm ol{margin:0 0 10px;padding-left:1.2em;color:var(--mut);font-size:.97rem}
+.fm .ex{margin:0;padding:10px 12px;border-left:3px solid var(--acc2);background:color-mix(in srgb,var(--acc2) 12%,transparent);color:var(--ink);font-size:.95rem;border-radius:0 10px 10px 0}
+.steps p{margin:0 0 10px;max-width:none;color:var(--ink)}
+.tw{overflow-x:auto}.tw table{border-collapse:collapse;width:100%}.tw td,.tw th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:.97rem}.tw td:nth-child(2){font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem}.tw a{color:var(--acc);font-weight:700;text-decoration:none}
+#sysc{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:26px}
+.info div{display:grid;gap:6px;align-content:start;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.info b{color:var(--acc);font-size:.95rem;letter-spacing:.02em}
+.info span{color:var(--mut);font-size:.96rem;line-height:1.55}
+.mx.s input{width:3.6rem;font-size:1.25rem;padding:6px 2px}
+#fnc{touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gb{display:inline-grid;grid-template-columns:repeat(2,5.5rem);gap:8px;margin:0 0 14px}
+.gb div{padding:16px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:center;font-size:1.6rem;font-weight:700;color:var(--ink)}
+.gb .hit{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+button.big{font-size:1.1rem;padding:12px 24px}
+</style>
+</head>
+<body>
+<nav aria-label='Главная панель'><button id='bg' aria-label='Меню' aria-expanded='false' aria-controls='dr'><i></i><i></i><i></i></button><a class='brand' href='#home'>Матрицы</a><button id='th' aria-label='Сменить тему'></button></nav>
+<div id='ov'></div>
+<aside id='dr' aria-label='Меню'><div class='navin' id='nl'></div></aside>
+<div class="wrap">
+<header class="hero">
+<h1>Матрицы как инструмент <span class='gr'>моделирования</span></h1>
+<p class="lead">Таблица чисел описывает и поворот плоскости, и прогноз погоды, и рост популяции. Меняйте значения — модель пересчитывается на месте.</p>
+<div class='poster'><div><small>Матрицы всегда</small><ul><li><a href='#geo'>поворачивают плоскость</a></li><li><a href='#markov'>предсказывают погоду</a></li><li><a href='#leslie'>растят популяции</a></li><li><a href='#pagerank'>ранжируют сайты</a></li><li><a href='#leontief'>считают экономику</a></li><li><a href='#hill'>шифруют письма</a></li><li><a href='#conv'>размывают фото</a></li><li><a href='#cube'>вращают 3D-миры</a></li><li><a href='#fit'>находят тренды</a></li><li><a href='#fern'>рисуют фракталы</a></li></ul></div><div class='pm' aria-hidden='true'><span>.7</span><span>.3</span><span>.2</span><span>.2</span><span>.4</span><span>.3</span><span>.1</span><span>.3</span><span>.5</span></div></div>
+</header>
+<div class='cards' id='cards'></div>
+
+<section id="geo">
+<div class="two">
+<div>
+<h2>Матрица перестраивает плоскость</h2>
+<p>Матрица 2×2 задаёт правило: куда перейдут базисные векторы. Измените числа и посмотрите, как деформируется сетка. Определитель показывает, во сколько раз меняется площадь.</p>
+<div class="mx" style="grid-template-columns:repeat(2,auto)" id="mx"></div>
+<div class="row" id="presets"></div>
+<p class="facts" id="facts"></p>
+</div>
+<canvas id="cv" width="720" height="720" role="img" aria-label="Единичный квадрат и сетка после преобразования матрицей"></canvas>
+</div>
+</section>
+
+<section id="markov">
+<h2>Прогноз погоды: цепь Маркова</h2>
+<p>Каждый столбец — вероятности перехода из одного состояния в другие. Умножайте вектор на матрицу шаг за шагом: распределение сходится к одному и тому же пределу, с чего бы вы ни начали.</p>
+<div id="pm"></div>
+<div class="bars" id="mbars"></div>
+<div class="row"><button class="p" data-a="m1">Шаг</button><button data-a="m10">10 шагов</button><button data-a="mr">Сначала</button></div>
+<p id="mlim"></p>
+</section>
+
+<section id="leslie">
+<h2>Возрастная структура: матрица Лесли</h2>
+<p>Первая строка — рождаемость каждой группы, под диагональю — доля выживших, перешедших в следующую. Главное собственное число показывает, растёт популяция (больше 1) или вымирает (меньше 1).</p>
+<div id="pl"></div>
+<div class="bars" id="lbars"></div>
+<div class="row"><button class="p" data-a="l1">Поколение</button><button data-a="l5">5 поколений</button><button data-a="lr">Сначала</button></div>
+<p id="lg"></p>
+</section>
+
+<section id="flow">
+<div class="two">
+<div>
+<h2>Фазовый портрет: как течёт пространство</h2>
+<p>Та же матрица задаёт поток: каждая точка движется со скоростью A·x. Выберите «Спираль» или «Седло» и следите за частицами — характер движения определяют собственные числа.</p>
+<div class="row" id="presets2"></div>
+<p class="facts" id="ft"></p>
+</div>
+<canvas id="fl" width="720" height="720" role="img" aria-label="Анимация потока частиц под действием матрицы"></canvas>
+</div>
+</section>
+
+<section id="conv">
+<h2>Матрица как фильтр изображения</h2>
+<p>Ядро 3×3 скользит по каждому пикселю: новое значение — сумма соседей, умноженных на элементы матрицы. Так работают размытие, резкость и поиск контуров в любом фоторедакторе.</p>
+<div class="kgrid" id="kg"></div>
+<div class="row" id="kp"></div>
+<p class="facts" id="ksum"></p>
+<div class="imgs"><figure><canvas id="im0" width="96" height="96"></canvas><figcaption>Исходное</figcaption></figure><figure><canvas id="im1" width="96" height="96"></canvas><figcaption>После свёртки</figcaption></figure></div>
+</section>
+
+<section id='pagerank'>
+<h2>PageRank: матрица, которая ранжирует сайты</h2>
+<p>Рейтинг страницы — главный собственный вектор матрицы ссылок. Нажмите на узел (или кнопку), чтобы остальные страницы начали ссылаться на него, и посмотрите, как перераспределится вес. Ползунок — вероятность, что читатель идёт по ссылке, а не открывает случайную страницу.</p>
+<label class='lbl'>Демпфирование: <b id='pdv'></b><input type='range' id='pd' min='50' max='99' value='85'></label>
+<div class='row' id='pb' style='margin-top:12px'></div>
+<canvas id='pg' width='720' height='480' role='img' aria-label='Граф из пяти страниц; размер узла показывает его PageRank'></canvas>
+</section>
+
+<section id='leontief'>
+<h2>Экономика: модель Леонтьева</h2>
+<p>Матрица затрат A показывает, сколько продукции каждой отрасли уходит на единицу выпуска другой. Валовый выпуск x решает уравнение x = d + A·x: он равен сумме ряда d + A·d + A²·d + … Задайте конечный спрос d — выпуск окажется больше него.</p>
+<div id='la'></div>
+<div class='row' id='ld'></div>
+<div class='bars' id='lb'></div>
+<p id='lt'></p>
+</section>
+
+<section id='hill'>
+<h2>Криптография: шифр Хилла</h2>
+<p>Пары букв становятся числами и умножаются на матрицу-ключ по модулю 33 (столько букв в алфавите). Расшифровать можно только обратной матрицей, а она существует, когда определитель взаимно прост с 33.</p>
+<div class='mx' style='grid-template-columns:repeat(2,auto)' id='hk'></div>
+<div class='row'><input class='fld' id='ht' maxlength='40' aria-label='Текст для шифрования' style='min-width:min(320px,100%)'></div>
+<p class='out' id='hc'></p>
+<p class='facts' id='hi'></p>
+</section>
+
+<section id='basics'>
+<h2>Основы: словарь матричного моделирования</h2>
+<p>Шесть понятий, на которых держится всё остальное на сайте.</p>
+<div class='gl'>
+<div><b>Умножение A·B</b><span>Строки первой матрицы умножаются на столбцы второй. Порядок важен: A·B почти всегда не равно B·A. Применение матрицы к вектору — тоже умножение.</span></div>
+<div><b>Транспонирование Aᵀ</b><span>Строки становятся столбцами. Встречается в регрессии: нормальные уравнения содержат XᵀX.</span></div>
+<div><b>Определитель</b><span>Масштаб площади или объёма. Если он равен нулю, часть информации потеряна, а обратной матрицы нет.</span></div>
+<div><b>Обратная матрица A⁻¹</b><span>Отменяет действие A. С ней решают системы A·x = b и расшифровывают шифр Хилла.</span></div>
+<div><b>Ранг</b><span>Сколько независимых направлений сохраняет матрица. У вырожденной матрицы 2×2 ранг равен 1: плоскость схлопывается в линию.</span></div>
+<div><b>Собственные числа</b><span>Направления, которые матрица лишь растягивает: A·v = λ·v. Они определяют рост популяции, устойчивость потока и рейтинг страниц.</span></div>
+</div>
+<h3 class='sub'>Формулы и как решать</h3>
+<div class='fm'>
+<article><h4>Умножение матриц</h4><code>(A·B)ᵢⱼ = Σₖ Aᵢₖ·Bₖⱼ</code><ol><li>Возьмите строку i первой матрицы и столбец j второй.</li><li>Перемножьте элементы попарно и сложите.</li><li>Повторите для каждой клетки результата.</li></ol><p class='ex'>[[1,2],[3,4]]·[[0,1],[1,0]]: (1,1) = 1·0 + 2·1 = 2; (1,2) = 1·1 + 2·0 = 1; (2,1) = 3·0 + 4·1 = 4; (2,2) = 3·1 + 4·0 = 3. Итог: [[2,1],[4,3]].</p></article>
+<article><h4>Транспонирование</h4><code>(Aᵀ)ᵢⱼ = Aⱼᵢ,  (A·B)ᵀ = Bᵀ·Aᵀ</code><ol><li>Запишите первую строку как первый столбец.</li><li>Так же поступите с каждой следующей строкой.</li></ol><p class='ex'>[[1,2,3],[4,5,6]]ᵀ = [[1,4],[2,5],[3,6]]: размер 2×3 стал 3×2.</p></article>
+<article><h4>Определитель</h4><code>det [[a,b],[c,d]] = a·d − b·c</code><ol><li>Умножьте элементы главной диагонали: a·d.</li><li>Вычтите произведение побочной: b·c.</li><li>Для 3×3 раскройте по строке: a₁₁·M₁₁ − a₁₂·M₁₂ + a₁₃·M₁₃, где M — миноры.</li></ol><p class='ex'>[[3,1],[2,4]]: 3·4 − 1·2 = 10. Площади при преобразовании растут в 10 раз.</p></article>
+<article><h4>Обратная матрица</h4><code>A⁻¹ = 1/(a·d − b·c) · [[d, −b], [−c, a]]</code><ol><li>Найдите определитель. Если он равен 0, обратной нет.</li><li>Поменяйте a и d местами, у b и c смените знак.</li><li>Разделите всё на определитель, проверьте: A·A⁻¹ = I.</li></ol><p class='ex'>[[3,1],[2,4]]: det = 10, обратная = 1/10 · [[4, −1], [−2, 3]].</p></article>
+<article><h4>Система A·x = b</h4><code>x = A⁻¹·b;  x = (e·d − b·f)/det,  y = (a·f − e·c)/det</code><ol><li>Запишите систему в виде a·x + b·y = e, c·x + d·y = f.</li><li>Найдите определитель a·d − b·c.</li><li>Подставьте числа в формулы Крамера и проверьте ответ подстановкой.</li></ol><p class='ex'>2x + y = 5, x − y = 1: det = 2·(−1) − 1·1 = −3; x = (5·(−1) − 1·1)/(−3) = 2; y = (2·1 − 5·1)/(−3) = 1. Проверка: 2·2 + 1 = 5.</p></article>
+<article><h4>Ранг (метод Гаусса)</h4><code>rank A = число ненулевых строк в ступенчатом виде</code><ol><li>Вычитайте из нижних строк верхние, обнуляя элементы под ведущими.</li><li>Отбросьте нулевые строки и посчитайте оставшиеся.</li></ol><p class='ex'>[[1,2],[2,4]]: R₂ − 2·R₁ = [0, 0], осталась одна строка, ранг = 1. Строки зависимы, det = 0.</p></article>
+<article><h4>Собственные числа</h4><code>det(A − λ·I) = 0  →  λ² − tr(A)·λ + det(A) = 0</code><ol><li>Найдите след tr (сумму диагонали) и det.</li><li>Решите квадратное уравнение.</li><li>Для каждого λ решите (A − λ·I)·v = 0: это собственный вектор.</li></ol><p class='ex'>[[2,1],[1,2]]: tr = 4, det = 3, λ² − 4λ + 3 = 0, λ = 1 и λ = 3. При λ = 3: v = (1, 1); при λ = 1: v = (1, −1).</p></article>
+<article><h4>Цепь Маркова: предел</h4><code>xₜ₊₁ = P·xₜ;  P·π = π,  Σπᵢ = 1</code><ol><li>Запишите (P − I)·π = 0 и возьмите одно уравнение.</li><li>Выразите одну компоненту через другую.</li><li>Добавьте условие, что сумма равна 1.</li></ol><p class='ex'>P = [[0,9; 0,5], [0,1; 0,5]]: − 0,1·π₁ + 0,5·π₂ = 0, значит π₁ = 5·π₂; π₁ + π₂ = 1, ответ π = (5/6, 1/6).</p></article>
+</div>
+
+<h3 class='sub'>Решатель 2×2: шаги с вашими числами</h3>
+<p>Введите матрицу, и ниже появится решение по шагам. Это та же матрица, что на странице «Плоскость».</p>
+<div class='mx' style='grid-template-columns:repeat(2,auto)' id='bsin'></div>
+<div class='steps' id='bsout'></div>
+
+<h3 class='sub'>Шпаргалка: формула каждой модели</h3>
+<div class='tw'><table>
+<tr><td>Плоскость</td><td>x′ = A·x</td><td><a href='#geo'>Открыть</a></td></tr>
+<tr><td>Цепь Маркова</td><td>xₜ₊₁ = P·xₜ</td><td><a href='#markov'>Открыть</a></td></tr>
+<tr><td>Матрица Лесли</td><td>xₜ₊₁ = L·xₜ</td><td><a href='#leslie'>Открыть</a></td></tr>
+<tr><td>Поток</td><td>dx/dt = A·x</td><td><a href='#flow'>Открыть</a></td></tr>
+<tr><td>Фильтр изображения</td><td>I′(x,y) = Σ K(i,j)·I(x+i, y+j)</td><td><a href='#conv'>Открыть</a></td></tr>
+<tr><td>PageRank</td><td>r = d·M·r + (1 − d)/n</td><td><a href='#pagerank'>Открыть</a></td></tr>
+<tr><td>Леонтьев</td><td>x = (I − A)⁻¹·d</td><td><a href='#leontief'>Открыть</a></td></tr>
+<tr><td>Шифр Хилла</td><td>C = K·P (mod 33),  P = K⁻¹·C (mod 33)</td><td><a href='#hill'>Открыть</a></td></tr>
+<tr><td>Системы уравнений</td><td>x = A⁻¹·b</td><td><a href='#sys'>Открыть</a></td></tr>
+<tr><td>Регрессия</td><td>β = (XᵀX)⁻¹·Xᵀ·y</td><td><a href='#fit'>Открыть</a></td></tr>
+<tr><td>3D-поворот</td><td>v′ = R·v,  R = Rx·Ry·Rz</td><td><a href='#cube'>Открыть</a></td></tr>
+</table></div>
+</section>
+
+<section id='sys'>
+<h2>Системы уравнений: A·x = b</h2>
+<p>Каждое уравнение — прямая на плоскости, а решение системы — точка пересечения. Матрица коэффициентов A и вектор b дают x = A⁻¹·b. Если определитель равен нулю, прямые параллельны или совпадают. Тяните точки на графике: большая точка двигает решение, а кружки на прямых поворачивают их вокруг решения.</p>
+<div class='two'><div><div id='sysin'></div><div class='row' id='sysp'></div><p class='facts' id='sysn'></p></div><canvas id='sysc' width='720' height='720' role='img' aria-label='Две прямые и точка их пересечения'></canvas></div>
+</section>
+
+<section id='fit'>
+<h2>Регрессия: матрица находит тренд</h2>
+<p>Нажмите на пустое место, чтобы поставить точку, и перетащите любую точку: прямая пересчитается на лету. Двойное нажатие на точку удаляет её. Прямая y = m·x + c подбирается методом наименьших квадратов: нормальные уравнения (XᵀX)·β = Xᵀy — это снова матрицы. Отрезки показывают ошибки, которые метод минимизирует.</p>
+<div class='row' id='fitb'></div>
+<canvas id='fitc' width='720' height='480' role='img' aria-label='Точки и линия регрессии'></canvas>
+<p class='facts' id='fitn' style='margin-top:12px'></p>
+</section>
+
+<section id='cube'>
+<h2>3D-графика: поворот куба</h2>
+<p>Каждый поворот в пространстве — матрица 3×3. Три матрицы (вокруг осей X, Y, Z) перемножаются в одну, и она переставляет все вершины куба. Проведите пальцем по кубу, чтобы повернуть его, или двигайте ползунки. Кнопка «Своё фото» натянет ваш снимок на грани.</p>
+<div class='two'><div><div id='cubl'></div><div class='row' id='cubb' style='margin-top:12px'></div><input type='file' id='cph' accept='image/*' hidden><p class='facts'>Итоговая матрица R = Rx·Ry·Rz:</p><div id='cubm'></div></div><canvas id='cubc' width='720' height='720' role='img' aria-label='Вращающийся куб'></canvas></div>
+</section>
+
+<section id='gauss'>
+<h2>Метод Гаусса: решаем систему по шагам</h2>
+<p>Система из трёх уравнений записана одной матрицей, последний столбец — правые части. Строки меняют и складывают, пока слева не останется единичная матрица: справа тогда будет ответ. Листайте шаги кнопками.</p>
+<div class='mx s' style='grid-template-columns:repeat(4,auto)' id='gsin'></div>
+<div class='row' id='gsb'></div>
+<p class='facts' id='gstx'></p>
+<div id='gsm'></div>
+</section>
+
+<section id='game'>
+<h2>Теория игр: матрица выигрышей</h2>
+<p>Игрок А выбирает строку, игрок Б — столбец, и число в клетке — выигрыш А (проигрыш Б). Если выгодной «чистой» стратегии нет, оптимально играть случайно с особыми вероятностями. Их находит формула с определителем.</p>
+<div class='mx' style='grid-template-columns:repeat(2,auto)' id='gmin'></div>
+<div class='row' id='gmp'></div>
+<div class='bars' id='gmb'></div>
+<p class='facts' id='gmt'></p>
+<h3 class='sub'>Сыграйте сами</h3>
+<p>Вы — игрок А, компьютер — игрок Б. Выберите строку: компьютер выберет столбец случайно, но с оптимальными вероятностями. Ваш выигрыш — число в клетке на пересечении. Против оптимального противника в среднем нельзя выиграть больше цены игры, но можно недобрать, если играть неверно. Сыграйте 10 раундов!</p>
+<div class='gb' id='gpm'></div>
+<div class='row' id='gpb'></div>
+<p class='facts' id='gpt'></p>
+</section>
+
+<section id='fern'>
+<h2>Фракталы: папоротник из четырёх матриц</h2>
+<p>Возьмите точку и много раз применяйте к ней одну из четырёх матриц, выбирая случайно (одну чаще других). Точки сами выстроятся в папоротник. Проведите пальцем по папоротнику влево или вправо, чтобы изогнуть его: вы меняете одно число во второй матрице, и форма листа меняется прямо под пальцем. То же самое делает ползунок.</p>
+<div class='two'><div><label class='lbl'>Изгиб: <b id='fsv'></b><input type='range' id='fsl' min='-15' max='15' value='4'></label><div class='row' id='fnb' style='margin-top:12px'></div><p class='facts' id='fnt'></p><p class='facts'>Вторая матрица (она выбирается чаще всех):</p><div id='fnm'></div></div><canvas id='fnc' width='720' height='720' role='img' aria-label='Фрактал папоротник'></canvas></div>
+</section>
+
+<section id="state">
+<h2>Всё это — одно хранилище Redux</h2>
+<p>Восемь редьюсеров объединены через combineReducers, а middleware пишет журнал действий справа. Любая кнопка или поле выше отправляет действие, и этот снимок состояния обновляется.</p>
+<div class='two'><pre id='st'></pre><pre id='al'></pre></div>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/redux@4.2.1/dist/redux.min.js"></script>
+<script>
+(function(){
+var P=[[.7,.3,.2],[.2,.4,.3],[.1,.3,.5]], L=[[0,1.5,1],[.6,0,0],[0,.7,0]];
+function mul(M,x){return M.map(function(r){return r.reduce(function(s,v,j){return s+v*x[j]},0)})}
+function iter(M,x,k){for(var i=0;i<k;i++)x=mul(M,x);return x}
+function geo(s,a){s=s||[1,.6,0,1];if(a.type==='SET'){var n=s.slice();n[a.i]=a.v;return n}if(a.type==='PRESET')return a.m;return s}
+function chain(p,M,x0){return function(s,a){s=s||{x:x0,n:0};if(a.type===p+'STEP')return{x:iter(M,s.x,a.k),n:s.n+a.k};if(a.type===p+'RESET')return{x:x0,n:0};return s}}
+function kern(s,a){s=s||[0,-1,0,-1,5,-1,0,-1,0];if(a.type==='K_SET'){var n=s.slice();n[a.i]=a.v;return n}if(a.type==='K_PRESET')return a.m;return s}
+function pr(s,a){s=s||{d:.85,b:-1};if(a.type==='PR_D')return{d:a.v,b:s.b};if(a.type==='PR_B')return{d:s.d,b:s.b===a.i?-1:a.i};return s}
+function leo(s,a){s=s||[100,80,60];if(a.type==='LEO'){var n=s.slice();n[a.i]=a.v;return n}return s}
+function hill(s,a){s=s||{k:[2,3,1,5],t:'МАТРИЦА'};if(a.type==='H_K'){var k=s.k.slice();k[a.i]=a.v;return{k:k,t:s.t}}if(a.type==='H_T')return{k:s.k,t:a.t};return s}
+function ui(s,a){s=s||{theme:window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',on:vw()};if(a.type==='UI_THEME')return{theme:s.theme==='dark'?'light':'dark',on:s.on};if(a.type==='UI_ON'&&a.id!==s.on)return{theme:s.theme,on:a.id};return s}
+function sy(s,a){s=s||[2,1,5,1,-1,1];if(a.type==='SY_SET'){var n=s.slice();n[a.i]=a.v;return n}if(a.type==='SY_P')return a.m;return s}
+function cb(s,a){s=s||{x:30,y:40,z:0,auto:false};if(a.type==='CB_SET'){var n=Object.assign({},s);n[a.k]=a.v;return n}if(a.type==='CB_DRAG'){var w=function(v){return((v+180)%360+360)%360-180};return Object.assign({},s,{x:w(s.x+a.dy),y:w(s.y+a.dx)})}if(a.type==='CB_AUTO')return Object.assign({},s,{auto:!s.auto});if(a.type==='CB_RESET')return{x:30,y:40,z:0,auto:s.auto};return s}
+var FD=[[1,1.5],[2,2.2],[3,2.8],[4,4.4],[5,4.6],[6,6.3],[8,7.4]];
+function fit(s,a){s=s||FD;if(a.type==='FIT_ADD')return s.concat([a.p]);if(a.type==='FIT_MOVE')return s.map(function(p,i){return i===a.i?a.p:p});if(a.type==='FIT_DEL')return s.filter(function(p,i){return i!==a.i});if(a.type==='FIT_UNDO')return s.slice(0,-1);if(a.type==='FIT_CLEAR')return[];if(a.type==='FIT_DEMO')return FD;return s}
+function gs(s,a){s=s||{m:[2,1,-1,8,-3,-1,2,-11,-2,1,2,-3],k:0};if(a.type==='GS_SET'){var n=s.m.slice();n[a.i]=a.v;return{m:n,k:0}}if(a.type==='GS_P')return{m:a.m,k:0};if(a.type==='GS_K')return{m:s.m,k:Math.max(0,a.k)};return s}
+function gm(s,a){s=s||[3,0,1,2];if(a.type==='GM_SET'){var n=s.slice();n[a.i]=a.v;return n}if(a.type==='GM_P')return a.m;return s}
+function fn(s,a){s=s||{s:.04,run:true,v:0};if(a.type==='FN_S')return{s:a.v,run:s.run,v:s.v+1};if(a.type==='FN_RUN')return{s:s.s,run:!s.run,v:s.v};if(a.type==='FN_RESET')return{s:s.s,run:s.run,v:s.v+1};return s}
+function gp(s,a){var z={n:0,sum:0,last:null,hint:s?s.hint:false};if(!s)return z;if(a.type==='GP_PLAY')return{n:s.n+1,sum:s.sum+a.w,last:[a.r,a.c,a.w],hint:s.hint};if(a.type==='GP_RESET'||a.type==='GM_SET'||a.type==='GM_P')return z;if(a.type==='GP_HINT')return{n:s.n,sum:s.sum,last:s.last,hint:!s.hint};return s}
+function vw(){var h=location.hash.slice(1);return['basics','sys','fit','cube','gauss','game','fern','geo','markov','leslie','flow','conv','pagerank','leontief','hill'].indexOf(h)>=0?h:'home'}
+var LOG=[];
+function logger(){return function(next){return function(a){if(a.type!=='UI_ON'){var p=Object.keys(a).filter(function(k){return k!=='type'}).map(function(k){return k+': '+JSON.stringify(a[k])}).join(', ');LOG.unshift(a.type+(p?'  { '+p+' }':''));if(LOG.length>10)LOG.length=10}return next(a)}}}
+var store=Redux.createStore(Redux.combineReducers({geo:geo,markov:chain('M_',P,[1,0,0]),leslie:chain('L_',L,[100,50,20]),kern:kern,pr:pr,leo:leo,hill:hill,ui:ui,sy:sy,cb:cb,fit:fit,gs:gs,gm:gm,fn:fn,gp:gp}),Redux.applyMiddleware(logger));
+var $=function(id){return document.getElementById(id)};
+var fmt=function(v){return (Math.round(v*100)/100).toString().replace('.',',')};
+
+/* матрица-редактор */
+var mx=$('mx');
+for(var i=0;i<4;i++){var inp=document.createElement('input');inp.type='number';inp.step='0.1';inp.id='m'+i;inp.setAttribute('aria-label','Элемент '+(i+1));(function(i){inp.addEventListener('input',function(e){var v=parseFloat(e.target.value);if(!isNaN(v))store.dispatch({type:'SET',i:i,v:v})})})(i);mx.appendChild(inp)}
+var presets=[['Сдвиг',[1,.6,0,1]],['Поворот 30°',[.866,-.5,.5,.866]],['Растяжение',[1.6,0,0,.7]],['Отражение',[-1,0,0,1]],['Вырожденная',[1,2,.5,1]],['Спираль',[.15,-1,1,.15]],['Седло',[1,0,0,-1]]];
+presets.forEach(function(p){var b=document.createElement('button');b.textContent=p[0];b.onclick=function(){store.dispatch({type:'PRESET',m:p[1]})};$('presets').appendChild(b)});
+
+function staticMx(M){return '<div class="mx" style="grid-template-columns:repeat('+M[0].length+',auto)">'+M.map(function(r){return r.map(function(v){return '<span class="c">'+fmt(v)+'</span>'}).join('')}).join('')+'</div>'}
+$('pm').innerHTML=staticMx(P);$('pl').innerHTML=staticMx(L);
+
+function bars(el,labels,x,rel,suffix){var m=rel?Math.max.apply(null,x):1;el.innerHTML=labels.map(function(l,i){return '<div class="bar"><span>'+l+'</span><span class="tr"><i style="width:'+Math.max(1,x[i]/m*100)+'%"></i></span><span>'+(suffix?fmt(x[i]):Math.round(x[i]*100)+'%')+'</span></div>'}).join('')}
+
+/* график */
+var cv=$('cv'),cx=cv.getContext('2d');
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function draw(A){
+ var W=720,u=72,o=W/2,a=A[0],b=A[1],c=A[2],d=A[3];
+ var T=function(x,y){return[o+(a*x+b*y)*u,o-(c*x+d*y)*u]};
+ cx.clearRect(0,0,W,W);cx.lineWidth=1.5;
+ cx.strokeStyle=css('--grid');
+ for(var i=-5;i<=5;i++){cx.beginPath();cx.moveTo(o+i*u,0);cx.lineTo(o+i*u,W);cx.moveTo(0,o-i*u);cx.lineTo(W,o-i*u);cx.stroke()}
+ cx.strokeStyle=css('--acc');cx.globalAlpha=.4;
+ for(i=-5;i<=5;i++){var p=T(i,-5),q=T(i,5),r=T(-5,i),s=T(5,i);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.moveTo(r[0],r[1]);cx.lineTo(s[0],s[1]);cx.stroke()}
+ cx.globalAlpha=1;
+ var sq=[T(0,0),T(1,0),T(1,1),T(0,1)];
+ cx.beginPath();sq.forEach(function(p,i){i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1])});cx.closePath();
+ cx.globalAlpha=.3;cx.fillStyle=css('--acc');cx.fill();cx.globalAlpha=1;cx.lineWidth=3;cx.strokeStyle=css('--acc');cx.stroke();
+ [[T(1,0),css('--acc2')],[T(0,1),css('--ink')]].forEach(function(v){cx.strokeStyle=v[1];cx.fillStyle=v[1];cx.lineWidth=5;cx.beginPath();cx.moveTo(o,o);cx.lineTo(v[0][0],v[0][1]);cx.stroke();cx.beginPath();cx.arc(v[0][0],v[0][1],9,0,6.283);cx.fill()});
+}
+
+function render(){
+ var s=store.getState(),A=s.geo;
+ for(var i=0;i<4;i++){var e=$('m'+i);if(document.activeElement!==e)e.value=A[i]}
+ document.documentElement.setAttribute('data-theme',s.ui.theme);nav(s);$('al').textContent=LOG.join('\n')||'Нажмите любую кнопку выше: действие появится здесь';draw(A);img(s.kern);ftype(A);ext(s);ext2(s);ext3(s);
+ var tr=A[0]+A[3],det=A[0]*A[3]-A[1]*A[2],disc=tr*tr/4-det,eig;
+ eig=disc>=0?'λ = '+fmt(tr/2+Math.sqrt(disc))+' и '+fmt(tr/2-Math.sqrt(disc)):'λ комплексные: плоскость вращается';
+ $('facts').innerHTML='Определитель: <b>'+fmt(det)+'</b>'+(Math.abs(det)<.005?' — плоскость сжата в линию':det<0?' — ориентация перевёрнута':'')+'<br>След: <b>'+fmt(tr)+'</b><br>Собственные числа: <b>'+eig+'</b>';
+ bars($('mbars'),['Солнечно','Облачно','Дождь'],s.markov.x,false);
+ var lim=iter(P,[1,0,0],300);
+ $('mlim').textContent='Шагов: '+s.markov.n+'. Предел: солнечно '+Math.round(lim[0]*100)+'%, облачно '+Math.round(lim[1]*100)+'%, дождь '+Math.round(lim[2]*100)+'%.';
+ bars($('lbars'),['Молодые','Взрослые','Старые'],s.leslie.x,true,true);
+ var t0=s.leslie.x.reduce(function(a,b){return a+b},0),t1=mul(L,s.leslie.x).reduce(function(a,b){return a+b},0);
+ $('lg').textContent='Поколение '+s.leslie.n+'. Всего особей: '+Math.round(t0)+'. Следующий шаг изменит численность в '+fmt(t1/t0)+' раза.';
+ $('st').textContent=JSON.stringify(s,function(k,v){return typeof v==='number'?Math.round(v*1000)/1000:v},1).replace(/\n\s+(?=[-\d])/g,' ').replace(/\n\s+(?=\])/g,' ');
+}
+document.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
+ var m={m1:{type:'M_STEP',k:1},m10:{type:'M_STEP',k:10},mr:{type:'M_RESET'},l1:{type:'L_STEP',k:1},l5:{type:'L_STEP',k:5},lr:{type:'L_RESET'}};store.dispatch(m[a])});
+/* поток */
+presets.forEach(function(p){var b=document.createElement('button');b.textContent=p[0];b.onclick=function(){store.dispatch({type:'PRESET',m:p[1]})};$('presets2').appendChild(b)});
+function ftype(A){var tr=A[0]+A[3],det=A[0]*A[3]-A[1]*A[2],disc=tr*tr/4-det,t;
+ if(Math.abs(det)<.005)t='Вырожденный случай: всё стекает на одну линию';
+ else if(det<0)t='Седло: одно направление притягивает, другое отталкивает';
+ else if(disc<0)t=Math.abs(tr)<.01?'Центр: замкнутые орбиты':tr<0?'Устойчивая спираль: траектории закручиваются к нулю':'Неустойчивая спираль: траектории раскручиваются от нуля';
+ else t=tr<0?'Устойчивый узел: всё стекает в начало':'Неустойчивый узел: всё разбегается от начала';
+ $('ft').textContent=t}
+var fc=$('fl'),fx=fc.getContext('2d'),pts=[],red=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sp(p){p.x=(Math.random()-.5)*10;p.y=(Math.random()-.5)*10;p.a=0;return p}
+for(var n=0;n<280;n++)pts.push(sp({}));
+function fstep(A,k){var u=72,o=360,CA=css('--acc'),CB=css('--acc2');fx.lineWidth=2;fx.strokeStyle=css('--acc');
+ pts.forEach(function(p,i){var nx=p.x+(A[0]*p.x+A[1]*p.y)*k,ny=p.y+(A[2]*p.x+A[3]*p.y)*k;
+  fx.beginPath();fx.moveTo(o+p.x*u,o-p.y*u);fx.lineTo(o+nx*u,o-ny*u);fx.strokeStyle=i%4?CA:CB;fx.stroke();fx.fillStyle=CB;fx.fillRect(o+nx*u-1.5,o-ny*u-1.5,3,3);
+  p.x=nx;p.y=ny;p.a++;if(Math.abs(nx)>5||Math.abs(ny)>5||p.a>260||nx*nx+ny*ny<.0004)sp(p)})}
+function paint(){fx.globalAlpha=1;fx.fillStyle=css('--panel');fx.fillRect(0,0,720,720)}
+function frame(){if(store.getState().ui.on!=='flow'||fpause){requestAnimationFrame(frame);return}fx.globalAlpha=.08;fx.fillStyle=css('--panel');fx.fillRect(0,0,720,720);fx.globalAlpha=1;fstep(store.getState().geo,.022);requestAnimationFrame(frame)}
+function still(){paint();for(var i=0;i<70;i++)fstep(store.getState().geo,.02)}
+var fpause=false;paint();requestAnimationFrame(frame);
+var fb=document.createElement('button');fb.textContent='Пауза';fb.className='p';fb.onclick=function(){fpause=!fpause;fb.textContent=fpause?'Продолжить':'Пауза'};$('presets2').appendChild(fb);
+/* свёртка */
+var im0=$('im0'),im1=$('im1'),Z=96,sc=document.createElement('canvas');sc.width=sc.height=Z;
+var sx=sc.getContext('2d'),gr=sx.createLinearGradient(0,0,Z,Z);gr.addColorStop(0,'#2B3FD6');gr.addColorStop(1,'#E8A200');sx.fillStyle=gr;sx.fillRect(0,0,Z,Z);
+sx.fillStyle='#fff';sx.beginPath();sx.arc(36,38,22,0,6.283);sx.fill();
+sx.fillStyle='#14213D';sx.fillRect(54,52,30,30);
+sx.beginPath();sx.moveTo(60,8);sx.lineTo(88,40);sx.lineTo(56,36);sx.closePath();sx.fill();
+sx.strokeStyle='#fff';sx.lineWidth=2;for(var jj=0;jj<5;jj++){sx.beginPath();sx.moveTo(0,64+jj*6);sx.lineTo(44,64+jj*6);sx.stroke()}
+var SRC=sx.getImageData(0,0,Z,Z);im0.getContext('2d').putImageData(SRC,0,0);
+var oc=im1.getContext('2d');
+function img(k){var o=oc.createImageData(Z,Z),d=SRC.data,sum=k.reduce(function(a,b){return a+b},0);
+ for(var q=0;q<9;q++){var e=$('k'+q);if(document.activeElement!==e)e.value=k[q]}
+ for(var y=0;y<Z;y++)for(var x=0;x<Z;x++)for(var c=0;c<3;c++){var s=0;
+  for(var j=-1;j<=1;j++)for(var i=-1;i<=1;i++){var yy=Math.min(Z-1,Math.max(0,y+j)),xx=Math.min(Z-1,Math.max(0,x+i));s+=d[(yy*Z+xx)*4+c]*k[(j+1)*3+i+1]}
+  o.data[(y*Z+x)*4+c]=s<0?0:s>255?255:s}
+ for(var p=3;p<o.data.length;p+=4)o.data[p]=255;
+ oc.putImageData(o,0,0);$('ksum').textContent='Сумма ядра: '+fmt(sum)+(Math.abs(sum-1)<.02?' — яркость сохраняется':'')}
+var kg=$('kg');for(var q=0;q<9;q++){var ki=document.createElement('input');ki.type='number';ki.step='0.1';ki.id='k'+q;ki.setAttribute('aria-label','Ядро '+(q+1));(function(q){ki.addEventListener('input',function(e){var v=parseFloat(e.target.value);if(!isNaN(v))store.dispatch({type:'K_SET',i:q,v:v})})})(q);kg.appendChild(ki)}
+[['Тождество',[0,0,0,0,1,0,0,0,0]],['Размытие',[.111,.111,.111,.111,.111,.111,.111,.111,.111]],['Резкость',[0,-1,0,-1,5,-1,0,-1,0]],['Контур',[-1,-1,-1,-1,8,-1,-1,-1,-1]],['Рельеф',[-2,-1,0,-1,1,1,0,1,2]]].forEach(function(p){var b=document.createElement('button');b.textContent=p[0];b.onclick=function(){store.dispatch({type:'K_PRESET',m:p[1]})};$('kp').appendChild(b)});
+/* PageRank */
+var pc=$('pg'),px=pc.getContext('2d'),NN=['A','B','C','D','E'],LK=[[1,2],[2],[0],[2],[2,3]],PW=720,PH=480;
+var PXY=NN.map(function(_,i){var t=-1.5708+i*1.2566;return[PW/2+Math.cos(t)*230,PH/2+Math.sin(t)*160]});
+function prank(s){var L=LK.map(function(l,i){return s.b>=0&&i!==s.b&&l.indexOf(s.b)<0?l.concat(s.b):l}),r=[.2,.2,.2,.2,.2];
+ for(var t=0;t<80;t++){var q=r.map(function(){return(1-s.d)/5});L.forEach(function(l,i){l.forEach(function(j){q[j]+=s.d*r[i]/l.length})});r=q}
+ return{r:r,L:L}}
+function pdraw(s){var o=prank(s),r=o.r;px.clearRect(0,0,PW,PH);px.lineWidth=2;
+ o.L.forEach(function(l,i){l.forEach(function(j){var a=PXY[i],b=PXY[j],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),rj=20+r[j]*110,x2=b[0]-Math.cos(ang)*(rj+4),y2=b[1]-Math.sin(ang)*(rj+4);
+  px.strokeStyle=px.fillStyle=css('--mut');px.beginPath();px.moveTo(a[0],a[1]);px.lineTo(x2,y2);px.stroke();
+  px.beginPath();px.moveTo(x2,y2);px.lineTo(x2-Math.cos(ang-.4)*14,y2-Math.sin(ang-.4)*14);px.lineTo(x2-Math.cos(ang+.4)*14,y2-Math.sin(ang+.4)*14);px.fill()})});
+ NN.forEach(function(nm,i){var p=PXY[i];px.beginPath();px.arc(p[0],p[1],20+r[i]*110,0,6.283);px.fillStyle=css(i===s.b?'--acc2':'--acc');px.fill();
+  px.fillStyle=i===s.b?'#14213D':css('--bg');px.font='700 18px sans-serif';px.textAlign='center';px.textBaseline='middle';px.fillText(nm+' '+Math.round(r[i]*100)+'%',p[0],p[1])})}
+$('pd').addEventListener('input',function(e){store.dispatch({type:'PR_D',v:e.target.value/100})});
+NN.forEach(function(nm,i){var b=document.createElement('button');b.textContent='Ссылки на '+nm;b.onclick=function(){store.dispatch({type:'PR_B',i:i})};$('pb').appendChild(b)});
+pc.addEventListener('click',function(e){var b=pc.getBoundingClientRect(),x=(e.clientX-b.left)*PW/b.width,y=(e.clientY-b.top)*PH/b.height;PXY.forEach(function(p,i){if(Math.hypot(x-p[0],y-p[1])<45)store.dispatch({type:'PR_B',i:i})})});
+/* Леонтьев */
+var LA=[[.1,.3,.1],[.2,.2,.1],[.1,.2,.1]],LN=['Энергия','Заводы','Сельхоз'];
+$('la').innerHTML=staticMx(LA);
+LN.forEach(function(nm,i){var w=document.createElement('label'),n=document.createElement('input');w.className='lbl';n.type='number';n.step='10';n.className='fld n';n.id='ld'+i;n.addEventListener('input',function(e){var v=parseFloat(e.target.value);if(!isNaN(v))store.dispatch({type:'LEO',i:i,v:v})});w.textContent='Спрос: '+nm;w.appendChild(n);$('ld').appendChild(w)});
+/* Хилл */
+var AB='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',MD=33;
+function minv(a){a=((a%MD)+MD)%MD;for(var x=1;x<MD;x++)if(a*x%MD===1)return x;return 0}
+function hz(txt,k){var v=txt.toUpperCase().split('').filter(function(c){return AB.indexOf(c)>=0}).map(function(c){return AB.indexOf(c)});if(v.length%2)v.push(AB.indexOf('Х'));var o='';for(var i=0;i<v.length;i+=2){var a=((k[0]*v[i]+k[1]*v[i+1])%MD+MD)%MD,b=((k[2]*v[i]+k[3]*v[i+1])%MD+MD)%MD;o+=AB[a]+AB[b]}return o}
+var hk=$('hk');for(var h=0;h<4;h++){var hx=document.createElement('input');hx.type='number';hx.step='1';hx.id='hk'+h;hx.setAttribute('aria-label','Ключ '+(h+1));(function(h){hx.addEventListener('input',function(e){var v=parseInt(e.target.value,10);if(!isNaN(v))store.dispatch({type:'H_K',i:h,v:v})})})(h);hk.appendChild(hx)}
+$('ht').addEventListener('input',function(e){store.dispatch({type:'H_T',t:e.target.value})});
+function ext(s){pdraw(s.pr);$('pdv').textContent=fmt(s.pr.d);
+ var d=s.leo,x=d,i,e;for(var t=0;t<80;t++){var ax=mul(LA,x);x=d.map(function(v,i){return v+ax[i]})}
+ for(i=0;i<3;i++){e=$('ld'+i);if(document.activeElement!==e)e.value=d[i]}
+ bars($('lb'),LN,x,true,true);var sd=d[0]+d[1]+d[2],sg=x[0]+x[1]+x[2];
+ $('lt').textContent='Конечный спрос: '+fmt(sd)+'. Валовый выпуск: '+fmt(sg)+' (в '+fmt(sg/sd)+' раза больше: отрасли расходуют продукцию друг друга).';
+ var k=s.hill.k,det=((k[0]*k[3]-k[1]*k[2])%MD+MD)%MD,di=minv(det),iv=di?[k[3]*di,-k[1]*di,-k[2]*di,k[0]*di].map(function(v){return((v%MD)+MD)%MD}):null;
+ for(i=0;i<4;i++){e=$('hk'+i);if(document.activeElement!==e)e.value=k[i]}
+ var ht=$('ht');if(document.activeElement!==ht)ht.value=s.hill.t;
+ var ct=hz(s.hill.t,k);$('hc').textContent=ct||'—';
+ $('hi').innerHTML='Определитель по модулю 33: <b>'+det+'</b>'+(iv?'<br>Ключ обратим, обратная матрица: <b>'+iv.join(', ')+'</b><br>Расшифровка: <b>'+hz(ct,iv)+'</b>':'<br><b>Ключ необратим</b>: расшифровать нельзя, выберите другой.')}
+/* навигация и тема */
+var SEC=[['home','Главная'],['basics','Основы'],['geo','Плоскость'],['markov','Марков'],['leslie','Популяция'],['flow','Поток'],['conv','Фильтр'],['pagerank','PageRank'],['leontief','Экономика'],['hill','Шифр'],['sys','Системы'],['fit','Регрессия'],['cube','3D-куб'],['gauss','Гаусс'],['game','Игры'],['fern','Фрактал']];
+SEC.forEach(function(x){var a=document.createElement('a');a.href='#'+x[0];a.textContent=x[1];a.id='n-'+x[0];$('nl').appendChild(a)});
+$('th').onclick=function(){store.dispatch({type:'UI_THEME'})};
+window.addEventListener('hashchange',function(){store.dispatch({type:'UI_ON',id:vw()})});
+function openD(o){document.body.classList.toggle('dopen',o);$('bg').setAttribute('aria-expanded',o)}
+function closeD(){openD(false)}
+$('bg').onclick=function(){openD(!document.body.classList.contains('dopen'))};
+$('ov').onclick=closeD;
+$('nl').addEventListener('click',function(e){if(e.target.tagName==='A')closeD()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeD()});
+var BL={geo:'Сетка и квадрат под действием матрицы 2×2',markov:'Прогноз погоды по цепи Маркова',leslie:'Рост популяции по возрастным группам',flow:'Фазовый портрет: поток частиц',conv:'Размытие, резкость и контуры фото',pagerank:'Рейтинг страниц по ссылкам',leontief:'Межотраслевой баланс экономики',hill:'Шифрование матрицей-ключом',basics:'Шесть понятий, на которых всё держится',sys:'Прямые, пересечение и определитель',fit:'Тренд по точкам методом наименьших квадратов',cube:'Поворот куба матрицей 3×3',gauss:'Решение системы по шагам',game:'Оптимальные стратеги двух игроков',fern:'Папоротник из четырёх матриц'};
+function ln(h,t){var a=document.createElement('a');a.href='#'+h;a.textContent=t;return a}
+SEC.slice(1).forEach(function(x,i,arr){var a=document.createElement('a'),d=document.createElement('div');
+ a.href='#'+x[0];a.innerHTML='<small>0'+(i+1)+'</small><b>'+x[1]+'</b><span>'+BL[x[0]]+'</span>';$('cards').appendChild(a);
+ $(x[0]).querySelector('h2').setAttribute('data-n','0'+(i+1));
+ d.className='pn';d.appendChild(ln(SEC[i][0],'← '+SEC[i][1]));if(arr[i+1])d.appendChild(ln(arr[i+1][0],arr[i+1][1]+' →'));$(x[0]).appendChild(d)});
+function nav(s){SEC.forEach(function(x){var a=$('n-'+x[0]),on=x[0]===s.ui.on;a.className=on?'on':'';if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');
+ });document.body.setAttribute('data-v',s.ui.on);SEC.forEach(function(x){var e=$(x[0]);if(e&&e.tagName==='SECTION')e.className=x[0]===s.ui.on?'act':''});if(nav.l!==s.ui.on){nav.l=s.ui.on;window.scrollTo({top:0,behavior:'instant'});closeD()}
+ $('th').textContent=s.ui.theme==='dark'?'☀':'☾'}
+/* системы уравнений */
+var sc3=$('sysc'),s3=sc3.getContext('2d');
+for(var ro=0;ro<2;ro++){var rw=document.createElement('div');rw.className='row';rw.style.alignItems='center';
+ ['x +','y =',''].forEach(function(t,c){var n=document.createElement('input'),ix=ro*3+c;n.type='number';n.step='0.5';n.className='fld n';n.id='sy'+ix;n.setAttribute('aria-label','Коэффициент '+(ix+1));n.addEventListener('input',function(e){var v=parseFloat(e.target.value);if(!isNaN(v))store.dispatch({type:'SY_SET',i:ix,v:v})});rw.appendChild(n);if(t)rw.appendChild(document.createTextNode(t))});
+ $('sysin').appendChild(rw)}
+[['Одно решение',[2,1,5,1,-1,1]],['Параллельные',[1,1,2,2,2,5]],['Совпадают',[1,1,2,2,2,4]]].forEach(function(p){var b=document.createElement('button');b.textContent=p[0];b.onclick=function(){store.dispatch({type:'SY_P',m:p[1]})};$('sysp').appendChild(b)});
+function sdraw(m){var W=720,u=60,o=W/2,a=SYC[0],b=SYC[1],e=SYC[2],c=SYC[3],d=SYC[4],f=SYC[5];
+ s3.clearRect(0,0,W,W);s3.lineWidth=1.5;s3.strokeStyle=css('--grid');
+ for(var i=-6;i<=6;i++){s3.beginPath();s3.moveTo(o+i*u,0);s3.lineTo(o+i*u,W);s3.moveTo(0,o-i*u);s3.lineTo(W,o-i*u);s3.stroke()}
+ s3.strokeStyle=css('--mut');s3.lineWidth=2.5;s3.beginPath();s3.moveTo(0,o);s3.lineTo(W,o);s3.moveTo(o,0);s3.lineTo(o,W);s3.stroke();
+ function sl(a,b,e,col){s3.strokeStyle=col;s3.lineWidth=4;s3.beginPath();
+  if(Math.abs(b)>1e-9){s3.moveTo(0,o-((e+6*a)/b)*u);s3.lineTo(W,o-((e-6*a)/b)*u)}else if(Math.abs(a)>1e-9){s3.moveTo(o+e/a*u,0);s3.lineTo(o+e/a*u,W)}
+  s3.stroke()}
+ sl(a,b,e,css('--acc'));sl(c,d,f,css('--acc2'));shdraw();
+ var det=a*d-b*c;
+ if(Math.abs(det)>1e-9){var x=(e*d-b*f)/det,y=(a*f-e*c)/det;var ph=PT%1;s3.strokeStyle=css('--acc2');s3.lineWidth=4;s3.globalAlpha=.7*(1-ph);s3.beginPath();s3.arc(o+x*u,o-y*u,12+26*ph,0,6.283);s3.stroke();s3.globalAlpha=1;s3.fillStyle=css('--ink');s3.beginPath();s3.arc(o+x*u,o-y*u,11,0,6.283);s3.fill();s3.fillStyle=css('--bg');s3.beginPath();s3.arc(o+x*u,o-y*u,5,0,6.283);s3.fill();
+  return'Определитель: '+fmt(det)+'. Решение: x = '+fmt(x)+', y = '+fmt(y)}
+ var same=Math.abs(e*d-b*f)<1e-9&&Math.abs(a*f-e*c)<1e-9;
+ return'Определитель: 0. '+(same?'Прямые совпадают: решений бесконечно много':'Прямые параллельны: решений нет')}
+/* регрессия */
+var fc2=$('fitc'),f2=fc2.getContext('2d');
+function xy(p){return[50+p[0]*65,430-p[1]*40]}
+function fdraw(P){var W=720,H=480,n=P.length,sa=0,sb=0,saa=0,sab=0;f2.clearRect(0,0,W,H);f2.lineWidth=1.5;f2.strokeStyle=css('--grid');
+ for(var i=0;i<=10;i++){f2.beginPath();f2.moveTo(50+i*65,30);f2.lineTo(50+i*65,430);f2.moveTo(50,430-i*40);f2.lineTo(700,430-i*40);f2.stroke()}
+ P.forEach(function(p){sa+=p[0];sb+=p[1];saa+=p[0]*p[0];sab+=p[0]*p[1]});
+ var det=n*saa-sa*sa,msg='Поставьте хотя бы две точки с разными x.';
+ if(n>1&&Math.abs(det)>1e-9){var m=(n*sab-sa*sb)/det,c=(sb*saa-sa*sab)/det,my=sb/n,ss=0,st=0;
+  P.forEach(function(p){var q=xy(p),l=xy([p[0],m*p[0]+c]);f2.strokeStyle=css('--acc2');f2.lineWidth=2;f2.beginPath();f2.moveTo(q[0],q[1]);f2.lineTo(l[0],l[1]);f2.stroke();ss+=Math.pow(p[1]-(m*p[0]+c),2);st+=Math.pow(p[1]-my,2)});
+  var A=xy([0,c]),B=xy([10,m*10+c]);f2.strokeStyle=css('--acc');f2.lineWidth=4;f2.beginPath();f2.moveTo(A[0],A[1]);f2.lineTo(B[0],B[1]);f2.stroke();
+  msg='y = '+fmt(m)+'·x '+(c<0?'− ':'+ ')+fmt(Math.abs(c))+'. Качество подгонки R² = '+fmt(st?1-ss/st:1)+'. Точек: '+n}
+ P.forEach(function(p){var q=xy(p);f2.fillStyle=css('--ink');f2.beginPath();f2.arc(q[0],q[1],P.indexOf(p)===fdg?13:8,0,6.283);f2.fill();f2.fillStyle=css('--bg');f2.beginPath();f2.arc(q[0],q[1],3.5,0,6.283);f2.fill()});
+ return msg}
+var fdg=-1;
+function fpos(e){var b=fc2.getBoundingClientRect();return[((e.clientX-b.left)*720/b.width-50)/65,(430-(e.clientY-b.top)*480/b.height)/40]}
+function fcl(v){return Math.max(0,Math.min(10,Math.round(v*10)/10))}
+function fhit(p){var P=store.getState().fit,hit=-1,bd=32;P.forEach(function(q,i){var d=Math.hypot((q[0]-p[0])*65,(q[1]-p[1])*40);if(d<bd){bd=d;hit=i}});return hit}
+fc2.addEventListener('pointerdown',function(e){var p=fpos(e),hit=fhit(p);
+ if(hit<0){if(p[0]<-.1||p[0]>10.1||p[1]<-.1||p[1]>10.1)return;hit=store.getState().fit.length;store.dispatch({type:'FIT_ADD',p:[fcl(p[0]),fcl(p[1])]})}
+ fdg=hit;fc2.setPointerCapture(e.pointerId);store.dispatch({type:'FIT_MOVE',i:hit,p:store.getState().fit[hit]})});
+fc2.addEventListener('pointermove',function(e){if(fdg<0)return;var p=fpos(e);store.dispatch({type:'FIT_MOVE',i:fdg,p:[fcl(p[0]),fcl(p[1])]})});
+['pointerup','pointercancel'].forEach(function(t){fc2.addEventListener(t,function(){fdg=-1;store.dispatch({type:'FIT_MOVE',i:-1,p:[0,0]})})});
+fc2.addEventListener('dblclick',function(e){var hit=fhit(fpos(e));if(hit>=0)store.dispatch({type:'FIT_DEL',i:hit})});
+[['Очистить','FIT_CLEAR'],['Убрать последнюю','FIT_UNDO'],['Пример','FIT_DEMO']].forEach(function(p){var b=document.createElement('button');b.textContent=p[0];b.onclick=function(){store.dispatch({type:p[1]})};$('fitb').appendChild(b)});
+/* 3D */
+var cc=$('cubc'),c3=cc.getContext('2d'),spin=0,CV=[],CE=[];
+for(var q=0;q<8;q++)CV.push([q&1?1:-1,q&2?1:-1,q&4?1:-1]);
+for(q=0;q<8;q++)[1,2,4].forEach(function(m){if(!(q&m))CE.push([q,q|m])});
+function mm(A,B){return A.map(function(r){return B[0].map(function(_,j){return r.reduce(function(s,v,k){return s+v*B[k][j]},0)})})}
+function rot(s){var a=s.x*.01745,b=(s.y+(s.auto?spin:0))*.01745,c=s.z*.01745,ca=Math.cos(a),sa=Math.sin(a),cy=Math.cos(b),sy2=Math.sin(b),cz=Math.cos(c),sz=Math.sin(c);
+ return mm(mm([[1,0,0],[0,ca,-sa],[0,sa,ca]],[[cy,0,sy2],[0,1,0],[-sy2,0,cy]]),[[cz,-sz,0],[sz,cz,0],[0,0,1]])}
+function cdraw(s){var W=720,R=rot(s),o=W/2,P=CV.map(function(v){var x=R[0][0]*v[0]+R[0][1]*v[1]+R[0][2]*v[2],y=R[1][0]*v[0]+R[1][1]*v[1]+R[1][2]*v[2],z=R[2][0]*v[0]+R[2][1]*v[1]+R[2][2]*v[2],k=330/(4.2-z)*2.1;return[o+x*k,o-y*k,z]});
+ c3.clearRect(0,0,W,W);c3.lineCap='round';
+ CE.slice().sort(function(a,b){return P[a[0]][2]+P[a[1]][2]-P[b[0]][2]-P[b[1]][2]}).forEach(function(e){var a=P[e[0]],b=P[e[1]],d=(a[2]+b[2])/2;c3.globalAlpha=.5+.3*d;c3.lineWidth=5+2*d;c3.strokeStyle=css('--acc');c3.beginPath();c3.moveTo(a[0],a[1]);c3.lineTo(b[0],b[1]);c3.stroke()});
+ c3.globalAlpha=1;P.forEach(function(p){c3.fillStyle=css('--acc2');c3.beginPath();c3.arc(p[0],p[1],7+2.5*p[2],0,6.283);c3.fill()});
+ [[0,'#E0475B'],[1,'#2EB67D'],[2,'#4C8DFF']].forEach(function(a){var x=o+R[0][a[0]]*250,y=o-R[1][a[0]]*250;c3.strokeStyle=a[1];c3.fillStyle=a[1];c3.lineWidth=3;c3.beginPath();c3.moveTo(o,o);c3.lineTo(x,y);c3.stroke();c3.beginPath();c3.arc(x,y,6,0,6.283);c3.fill()})}
+function cube(s){cdraw2(s.cb);$('cubm').innerHTML=staticMx(rot(s.cb))}
+[['x','X'],['y','Y'],['z','Z']].forEach(function(a){var w=document.createElement('label'),n=document.createElement('input'),b=document.createElement('b');w.className='lbl';n.type='range';n.min=-180;n.max=180;n.id='cs'+a[0];n.addEventListener('input',function(e){store.dispatch({type:'CB_SET',k:a[0],v:+e.target.value})});b.id='cv'+a[0];w.textContent='Вокруг '+a[1]+': ';w.appendChild(b);w.appendChild(n);$('cubl').appendChild(w)});
+var ba=document.createElement('button');ba.id='cba';ba.className='p';ba.onclick=function(){store.dispatch({type:'CB_AUTO'})};$('cubb').appendChild(ba);
+var br=document.createElement('button');br.textContent='Сброс';br.onclick=function(){store.dispatch({type:'CB_RESET'})};$('cubb').appendChild(br);
+function ext2(s){bsolve(s.geo);for(var i=0;i<6;i++){var e=$('sy'+i);if(document.activeElement!==e)e.value=s.sy[i]}
+ $('sysn').textContent=sinfo(s.sy);sdraw(s.sy);$('fitn').textContent=fdraw(s.fit);
+ ['x','y','z'].forEach(function(k){$('cs'+k).value=s.cb[k];$('cv'+k).textContent=Math.round(s.cb[k])+'°'});
+ $('cba').textContent=s.cb.auto?'Стоп':'Вращать';cube(s)}
+/* фото на гранях и вращение пальцем */
+var TXC=document.createElement('canvas');TXC.width=TXC.height=512;var tx=TXC.getContext('2d');
+function dtex(){var g=tx.createLinearGradient(0,0,512,512);g.addColorStop(0,'#2B3FD6');g.addColorStop(1,'#E8A200');tx.fillStyle=g;tx.fillRect(0,0,512,512);tx.fillStyle='rgba(255,255,255,.92)';tx.beginPath();tx.arc(190,200,110,0,6.283);tx.fill();tx.fillStyle='#14213D';tx.fillRect(280,290,170,170);tx.fillStyle='#fff';tx.font='700 64px sans-serif';tx.fillText('A·x',60,470)}
+dtex();
+var FC=[[[4,5,7,6],[0,0,1]],[[1,0,2,3],[0,0,-1]],[[5,1,3,7],[1,0,0]],[[0,4,6,2],[-1,0,0]],[[6,7,3,2],[0,1,0]],[[0,1,5,4],[0,-1,0]]];
+function tri(p0,p1,p2,t0,t1,t2){var cx=(p0[0]+p1[0]+p2[0])/3,cy=(p0[1]+p1[1]+p2[1])/3,e=function(p){var dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*.8,p[1]+dy/l*.8]},a=e(p0),b=e(p1),c=e(p2),
+ u0=t0[0],v0=t0[1],u1=t1[0],v1=t1[1],u2=t2[0],v2=t2[1],D=u0*(v1-v2)+u1*(v2-v0)+u2*(v0-v1);if(!D)return;
+ c3.save();c3.beginPath();c3.moveTo(a[0],a[1]);c3.lineTo(b[0],b[1]);c3.lineTo(c[0],c[1]);c3.closePath();c3.clip();
+ c3.transform((p0[0]*(v1-v2)+p1[0]*(v2-v0)+p2[0]*(v0-v1))/D,(p0[1]*(v1-v2)+p1[1]*(v2-v0)+p2[1]*(v0-v1))/D,(p0[0]*(u2-u1)+p1[0]*(u0-u2)+p2[0]*(u1-u0))/D,(p0[1]*(u2-u1)+p1[1]*(u0-u2)+p2[1]*(u1-u0))/D,(p0[0]*(u1*v2-u2*v1)+p1[0]*(u2*v0-u0*v2)+p2[0]*(u0*v1-u1*v0))/D,(p0[1]*(u1*v2-u2*v1)+p1[1]*(u2*v0-u0*v2)+p2[1]*(u0*v1-u1*v0))/D);
+ c3.drawImage(TXC,0,0);c3.restore()}
+function cdraw2(s){var W=720,R=rot(s),o=W/2,TS=512,G=5;c3.clearRect(0,0,W,W);
+ var Vr=CV.map(function(v){return[R[0][0]*v[0]+R[0][1]*v[1]+R[0][2]*v[2],R[1][0]*v[0]+R[1][1]*v[1]+R[1][2]*v[2],R[2][0]*v[0]+R[2][1]*v[1]+R[2][2]*v[2]]});
+ function pj(p){var k=330/(4.2-p[2])*2.1;return[o+p[0]*k,o-p[1]*k]}
+ [[0,'#E0475B'],[1,'#2EB67D'],[2,'#4C8DFF']].forEach(function(a){var x=o+R[0][a[0]]*250,y=o-R[1][a[0]]*250;c3.strokeStyle=a[1];c3.fillStyle=a[1];c3.lineWidth=3;c3.beginPath();c3.moveTo(o,o);c3.lineTo(x,y);c3.stroke();c3.beginPath();c3.arc(x,y,6,0,6.283);c3.fill()});
+ FC.forEach(function(f){var n=f[1],nx=R[0][0]*n[0]+R[0][1]*n[1]+R[0][2]*n[2],ny=R[1][0]*n[0]+R[1][1]*n[1]+R[1][2]*n[2],nz=R[2][0]*n[0]+R[2][1]*n[1]+R[2][2]*n[2];
+  if(nz<.238)return;
+  var q=f[0].map(function(i){return Vr[i]});
+  function gp(u,v){return[0,1,2].map(function(c){return q[0][c]*(1-u)*(1-v)+q[1][c]*u*(1-v)+q[2][c]*u*v+q[3][c]*(1-u)*v})}
+  var g=[],i,j;for(j=0;j<=G;j++){g.push([]);for(i=0;i<=G;i++)g[j].push(pj(gp(i/G,j/G)))}
+  for(j=0;j<G;j++)for(i=0;i<G;i++){var a=g[j][i],b=g[j][i+1],c=g[j+1][i+1],d=g[j+1][i],u0=i/G*TS,u1=(i+1)/G*TS,v0=(1-j/G)*TS,v1=(1-(j+1)/G)*TS;
+   tri(a,b,c,[u0,v0],[u1,v0],[u1,v1]);tri(a,c,d,[u0,v0],[u1,v1],[u0,v1])}
+  var P4=q.map(pj),ld=Math.max(0,Math.min(1,nx*-.35+ny*.5+nz*.8));
+  c3.beginPath();P4.forEach(function(p,k){k?c3.lineTo(p[0],p[1]):c3.moveTo(p[0],p[1])});c3.closePath();
+  c3.fillStyle='rgba(8,12,28,'+(.5*(1-ld)).toFixed(2)+')';c3.fill();c3.lineWidth=3;c3.lineJoin='round';c3.strokeStyle='rgba(255,255,255,.6)';c3.stroke()})}
+var bn=$('bsin');for(var bi=0;bi<4;bi++){var bx=document.createElement('input');bx.type='number';bx.step='0.5';bx.id='bs'+bi;bx.setAttribute('aria-label','Элемент '+(bi+1));(function(i){bx.addEventListener('input',function(e){var v=parseFloat(e.target.value);if(!isNaN(v))store.dispatch({type:'SET',i:i,v:v})})})(bi);bn.appendChild(bx)}
+function pf(v){return v<0?'('+fmt(v)+')':fmt(v)}
+function bsolve(A){var a=A[0],b=A[1],c=A[2],d=A[3],det=a*d-b*c,tr=a+d,h='',di=tr*tr/4-det;
+ for(var i=0;i<4;i++){var e=$('bs'+i);if(document.activeElement!==e)e.value=A[i]}
+ h+='<p><b>1. Определитель.</b> det = a·d − b·c = '+pf(a)+'·'+pf(d)+' − '+pf(b)+'·'+pf(c)+' = <b>'+fmt(det)+'</b></p>';
+ h+=Math.abs(det)<1e-9?'<p><b>2. Обратная матрица.</b> Определитель равен 0, поэтому обратной матрицы нет.</p>':'<p><b>2. Обратная матрица.</b> A⁻¹ = 1/'+pf(det)+' · [[d, −b], [−c, a]] = [[ '+fmt(d/det)+', '+fmt(-b/det)+' ], [ '+fmt(-c/det)+', '+fmt(a/det)+' ]]</p>';
+ h+='<p><b>3. Собственные числа.</b> λ² − '+pf(tr)+'·λ + '+pf(det)+' = 0, D = '+fmt(tr*tr-4*det)+' → '+(di>=0?'λ₁ = '+fmt(tr/2+Math.sqrt(di))+', λ₂ = '+fmt(tr/2-Math.sqrt(di)):'действительных корней нет, собственные числа комплексные (поворот)')+'</p>';
+ $('bsout').innerHTML=h}
+var SYC=[2,1,5,1,-1,1],PT=0;
+function sinfo(m){var a=m[0],b=m[1],e=m[2],c=m[3],d=m[4],f=m[5],det=a*d-b*c;
+ if(Math.abs(det)>1e-9)return'Определитель: '+fmt(det)+'. Решение: x = '+fmt((e*d-b*f)/det)+', y = '+fmt((a*f-e*c)/det);
+ return'Определитель: 0. '+(Math.abs(e*d-b*f)<1e-9&&Math.abs(a*f-e*c)<1e-9?'Прямые совпадают: решений бесконечно много':'Прямые параллельны: решений нет')}
+(function sl2(){var s=store.getState();if(s.ui.on==='sys'){var T=s.sy;for(var i=0;i<6;i++){var dl=T[i]-SYC[i];SYC[i]=Math.abs(dl)>.003?SYC[i]+dl*.16:T[i]}PT+=.025;sdraw(SYC)}requestAnimationFrame(sl2)})();
+/* перетаскивание в системах */
+var SHR=[2.2,2.2],sdg=null,SP0=null;
+function shd(m){var a=m[0],b=m[1],e=m[2],c=m[3],d=m[4],f=m[5],det=a*d-b*c,n0=Math.hypot(a,b)||1,n1=Math.hypot(c,d)||1;
+ if(Math.abs(det)>1e-9){var x=(e*d-b*f)/det,y=(a*f-e*c)/det;return{P:[x,y],H:[[x+b/n0*SHR[0],y-a/n0*SHR[0]],[x+d/n1*SHR[1],y-c/n1*SHR[1]]]}}
+ var q0=a*a+b*b||1,q1=c*c+d*d||1;return{P:null,H:[[a*e/q0,b*e/q0],[c*f/q1,d*f/q1]]}}
+function shdraw(){var h=shd(SYC),cl=[css('--acc'),css('--acc2')];
+ h.H.forEach(function(q,i){s3.fillStyle='#fff';s3.strokeStyle=cl[i];s3.lineWidth=5;s3.beginPath();s3.arc(360+q[0]*60,360-q[1]*60,13,0,6.283);s3.fill();s3.stroke()});
+ if(h.P){s3.strokeStyle=css('--ink');s3.lineWidth=3;s3.beginPath();s3.arc(360+h.P[0]*60,360-h.P[1]*60,19,0,6.283);s3.stroke()}}
+function spos(e){var b=sc3.getBoundingClientRect();return[((e.clientX-b.left)*720/b.width-360)/60,(360-(e.clientY-b.top)*720/b.height)/60]}
+sc3.addEventListener('pointerdown',function(e){var p=spos(e),h=shd(SYC),best=.6,hit=null;
+ if(h.P){var d0=Math.hypot(p[0]-h.P[0],p[1]-h.P[1]);if(d0<best){best=d0;hit='P'}}
+ h.H.forEach(function(q,i){var dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<best){best=dd;hit=(h.P?'H':'G')+i}});
+ if(hit){sdg=hit;SP0=h.P;sc3.setPointerCapture(e.pointerId)}});
+sc3.addEventListener('pointermove',function(e){if(!sdg)return;var p=spos(e),m=store.getState().sy.slice(),a=m[0],b=m[1],c=m[3],d=m[4];
+ if(sdg==='P'){m[2]=a*p[0]+b*p[1];m[5]=c*p[0]+d*p[1]}
+ else if(sdg==='G0')m[2]=a*p[0]+b*p[1];
+ else if(sdg==='G1')m[5]=c*p[0]+d*p[1];
+ else{var i=+sdg[1],wx=p[0]-SP0[0],wy=p[1]-SP0[1],l=Math.hypot(wx,wy);if(l<.3)return;var n=Math.hypot(m[3*i],m[3*i+1])||1;SHR[i]=Math.min(5,l);
+  m[3*i+1]=wx/l*n;m[3*i]=-wy/l*n;m[3*i+2]=m[3*i]*SP0[0]+m[3*i+1]*SP0[1]}
+ m=m.map(function(v){return Math.round(v*100)/100});store.dispatch({type:'SY_P',m:m});m.forEach(function(v,k){SYC[k]=v})});
+['pointerup','pointercancel'].forEach(function(t){sc3.addEventListener(t,function(){sdg=null})});
+/* пояснения на каждой странице */
+var IT=['Что показывает','Попробуйте','Где применяют'];
+var INFO={
+geo:['Каждый столбец матрицы — новое положение базисных векторов (1, 0) и (0, 1). Квадрат со стороной 1 превращается в параллелограмм, а его площадь равна модулю определителя.','«Вырожденная» сворачивает плоскость в линию (det = 0). «Отражение» даёт отрицательный определитель: ориентация перевёрнута. Поворот на 30° сохраняет площадь (det = 1).','Компьютерная графика и игры, масштабирование и сдвиг изображений, робототехника, анализ данных (линейные преобразования признаков).'],
+markov:['Вектор x — доли состояний (солнечно, облачно, дождь). Умножение на P даёт распределение на следующем шаге, а сумма долей всегда остаётся равной 1.','Нажмите «10 шагов» несколько раз: доли перестают меняться. Это стационарное распределение, и оно не зависит от начального дня.','Прогноз погоды, поведение пользователей на сайте, генерация текста, рейтинги (PageRank), финансовые модели, биология (смена состояний генов).'],
+leslie:['Популяция разбита на возрастные группы. Первая строка матрицы — рождаемость, под диагональю — доля выживших, которые переходят в следующую группу.','Нажимайте «5 поколений»: численность растёт примерно в одно и то же число раз за шаг — это главное собственное число λ. Если λ меньше 1, популяция вымирает.','Экология и охрана редких видов, демография и пенсионные прогнозы, рыбное хозяйство, борьба с вредителями.'],
+flow:['Каждая точка движется со скоростью A·x. Траектории показывают, как ведёт себя система в долгой перспективе, а собственные векторы — оси, вдоль которых течение прямолинейно.','«Спираль» закручивает частицы (комплексные собственные числа), «Седло» одни направления притягивает, другие отталкивает, «Растяжение» даёт узел.','Устойчивость механических систем и электрических цепей, динамика популяций (хищник — жертва), управление и автопилоты, экономика.'],
+conv:['Ядро 3×3 — маленькая матрица весов. Для каждого пикселя берутся 9 соседей, умножаются на веса и складываются. Сумма весов, равная 1, сохраняет яркость.','«Контур» оставляет только резкие границы, «Рельеф» создаёт эффект тиснения, «Резкость» усиливает центральный пиксель. Задайте свои числа в ядре.','Фильтры фото и видео, распознавание лиц и объектов, нейросети (свёрточные слои), медицина (обработка снимков).'],
+pagerank:['Страница важна, если на неё ссылаются важные страницы. Рейтинг — главный собственный вектор матрицы ссылок, найденный многократным умножением.','Нажмите «Ссылки на D» и сравните вес. Передвиньте ползунок к 0,5: рейтинги выравниваются, потому что чаще выбирается случайная страница.','Поисковые системы, ранжирование научных статей и людей в соцсетях, анализ сетей (транспорт, финансы, биология).'],
+leontief:['Отрасли тратят продукцию друг друга. Чтобы получить конечный спрос d, нужен больший валовый выпуск x, который решает x = d + A·x.','Увеличьте спрос на «Энергию»: растёт выпуск всех отраслей. Множитель выпуска к спросу показывает цепную реакцию в экономике.','Планирование экономики регионов и стран, оценка влияния налогов и санкций, анализ углеродного следа, логистика цепей поставок.'],
+hill:['Пары букв превращаются в числа, умножаются на матрицу-ключ по модулю 33 и снова становятся буквами. Расшифровка работает, когда существует обратная матрица по модулю.','Поставьте ключ с определителем 0 или кратным 3 или 11 — расшифровать нельзя. Измените одну букву текста: изменятся сразу две буквы шифра.','Историческая криптография и учебные курсы. Современное шифрование строится на тех же идеях линейной алгебры и теории чисел.'],
+sys:['Две прямые — два уравнения. Решение лежит в их пересечении. Определитель показывает: прямые пересекаются (не равен 0), параллельны (равен 0) или совпадают.','Потяните большую точку: она двигает решение (меняется правая часть b). Кружки на прямых поворачивают их вокруг решения. Сделайте прямые почти параллельными — решение улетит далеко.','Расчёт электрических цепей, балансировка химических реакций, смеси и сплавы, финансовое планирование, любая задача с несколькими условиями сразу.'],
+fit:['Метод наименьших квадратов подбирает прямую, у которой сумма квадратов вертикальных отклонений минимальна. R² показывает, какую долю разброса объясняет прямая.','Потяните одну точку далеко вверх: прямая заметно наклонится (выбросы сильно влияют). Выстройте точки по линии: R² приблизится к 1.','Прогноз продаж и цен, научные эксперименты, машинное обучение (линейная регрессия), медицина (дозы и эффекты).'],
+cube:['Каждая вершина куба — вектор. Умножение на матрицу R переставляет вершины, не меняя форму куба. Столбцы R — новые направления осей (цветные линии).','Поворачивайте пальцем и смотрите, как меняются числа матрицы. Загрузите своё фото и убедитесь, что оно сохраняет форму при вращении.','Игры и кино, САПР, VR и AR, роботы и дроны, навигация телефона (гироскоп).']};
+Object.keys(INFO).forEach(function(k){var s=$(k),d=document.createElement('div');d.className='info';INFO[k].forEach(function(t,i){var c=document.createElement('div'),b=document.createElement('b'),p=document.createElement('span');b.textContent=IT[i];p.textContent=t;c.appendChild(b);c.appendChild(p);d.appendChild(c)});s.insertBefore(d,s.querySelector('.pn'))});
+/* Гаусс, игры, фрактал */
+function addInfo(k,arr){var s=$(k),d=document.createElement('div');d.className='info';arr.forEach(function(t,i){var c=document.createElement('div'),b=document.createElement('b'),p=document.createElement('span');b.textContent=IT[i];p.textContent=t;c.appendChild(b);c.appendChild(p);d.appendChild(c)});s.insertBefore(d,s.querySelector('.pn'))}
+addInfo('gauss',['Три уравнения записаны одной матрицей. Допустимы три действия со строками: поменять местами, умножить на число, прибавить одну строку к другой. Решение при этом не меняется.','«Вырожденная» застревает на нулевом столбце: решения нет или их бесконечно много. «Нужна перестановка» начинается с нуля в первом столбце. Введите свои числа.','Так работают программы, решающие большие системы: расчёт конструкций, электрических сетей, моделей погоды. Для тысяч уравнений применяют те же идеи с оптимизациями.']);
+addInfo('game',['Матрица выигрышей задаёт игру двух противников. Если у обоих есть выгодная чистая стратегия, это седловая точка. Иначе лучшая тактика — смешанная: играть случайно с точно подобранными вероятностями.','«Орлянка» даёт 50% на 50%. «Есть седло» показывает чистую стратегию. Меняйте числа и следите, как смещаются вероятности и цена игры.','Экономика и ценовые войны, аукционы, кибербезопасность, спорт и стратегия, биология (выживание видов), обучение нейросетей, соревнующихся друг с другом.']);
+addInfo('fern',['Каждая из четырёх матриц сжимает, поворачивает или отражает точку. Когда процесс повторяется тысячи раз, точки заполняют форму, у которой каждая часть похожа на целое. Это самоподобие, признак фрактала.','Двигайте ползунок «Изгиб»: форма листьев меняется от малого числа одной матрицы. Нажмите «Заново» и понаблюдайте, как папоротник вырастает из случайных точек.','Компьютерная графика (деревья, горы, облака), сжатие изображений, моделирование роста растений и русел рек, антенны сложной формы.']);
+function mkb(box,txt,fn,cls){var b=document.createElement('button');b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;$(box).appendChild(b);return b}
+function mkin(box,pre,n,act){for(var i=0;i<n;i++)(function(i){var x=document.createElement('input');x.type='number';x.step='0.5';x.id=pre+i;x.setAttribute('aria-label','Число '+(i+1));x.addEventListener('input',function(e){var v=parseFloat(e.target.value);if(!isNaN(v))store.dispatch({type:act,i:i,v:v})});$(box).appendChild(x)})(i)}
+mkin('gsin','gi',12,'GS_SET');mkin('gmin','gj',4,'GM_SET');
+function gsteps(m){var M=[m.slice(0,4),m.slice(4,8),m.slice(8,12)],S=[{M:cp(M),t:'Исходная система. Последний столбец — правые части.'}],ok=true;
+ function cp(A){return A.map(function(r){return r.slice()})}
+ for(var c=0;c<3&&ok;c++){var p=c,r;for(r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+  if(Math.abs(M[p][c])<1e-9){S.push({M:cp(M),t:'В столбце '+(c+1)+' не нашлось ненулевого элемента: система вырожденная, единственного решения нет.'});ok=false;break}
+  if(p!==c){var tm=M[p];M[p]=M[c];M[c]=tm;S.push({M:cp(M),t:'Меняем местами строки '+(c+1)+' и '+(p+1)+': ведущий элемент должен быть ненулевым.'})}
+  var d=M[c][c];if(Math.abs(d-1)>1e-9){M[c]=M[c].map(function(v){return v/d});S.push({M:cp(M),t:'Делим строку '+(c+1)+' на '+fmt(d)+': ведущий элемент становится 1.'})}
+  for(r=0;r<3;r++)if(r!==c&&Math.abs(M[r][c])>1e-9){var f=M[r][c];M[r]=M[r].map(function(v,j){return v-f*M[c][j]});S.push({M:cp(M),t:'Из строки '+(r+1)+' вычитаем строку '+(c+1)+', умноженную на '+fmt(f)+': обнуляем элемент в столбце '+(c+1)+'.'})}}
+ if(ok)S.push({M:cp(M),t:'Готово: слева единичная матрица. Ответ: x = '+fmt(M[0][3])+', y = '+fmt(M[1][3])+', z = '+fmt(M[2][3])+'.'});
+ return S}
+function gk(d){var st=store.getState().gs,n=gsteps(st.m).length-1,k=Math.min(st.k,n);store.dispatch({type:'GS_K',k:Math.max(0,Math.min(n,d===99?n:d===-99?0:k+d))})}
+mkb('gsb','← Шаг',function(){gk(-1)});mkb('gsb','Шаг →',function(){gk(1)},'p');mkb('gsb','Сначала',function(){gk(-99)});mkb('gsb','До конца',function(){gk(99)});
+[['Пример',[2,1,-1,8,-3,-1,2,-11,-2,1,2,-3]],['Нужна перестановка',[0,2,1,7,1,1,1,6,2,1,3,13]],['Вырожденная',[1,2,3,4,2,4,6,8,1,1,1,1]]].forEach(function(p){mkb('gsb',p[0],function(){store.dispatch({type:'GS_P',m:p[1]})})});
+[['Орлянка',[1,-1,-1,1]],['Есть седло',[4,3,2,1]],['Смешанная',[3,0,1,2]]].forEach(function(p){mkb('gmp',p[0],function(){store.dispatch({type:'GM_P',m:p[1]})})});
+/* папоротник */
+var fnc=$('fnc'),fg=fnc.getContext('2d'),fp={x:0,y:0,n:0,v:-1};
+function fclear(st){fg.clearRect(0,0,720,720);fp.x=0;fp.y=0;fp.n=0;fp.v=st.v}
+function fnstep(st,k){var s=st.s,cols=['#7AD6A8','#2EB67D','#1F9D6A','#B8E986'];
+ for(var i=0;i<k;i++){var r=Math.random(),x=fp.x,y=fp.y,nx,ny,c;
+  if(r<.01){nx=0;ny=.16*y;c=0}else if(r<.86){nx=.85*x+s*y;ny=-s*x+.85*y+1.6;c=1}else if(r<.93){nx=.2*x-.26*y;ny=.23*x+.22*y+1.6;c=2}else{nx=-.15*x+.28*y;ny=.26*x+.24*y+.44;c=3}
+  fp.x=nx;fp.y=ny;fp.n++;if(fp.n>20){fg.fillStyle=cols[c];fg.fillRect(360+nx*108,705-ny*69,2,2)}}}
+$('fsl').addEventListener('input',function(e){store.dispatch({type:'FN_S',v:e.target.value/100})});
+mkb('fnb','Пауза',function(){store.dispatch({type:'FN_RUN'})},'p').id='fnp';mkb('fnb','Заново',function(){store.dispatch({type:'FN_RESET'})});
+(function fl2(){var s=store.getState();if(s.ui.on==='fern'){var st=s.fn;if(fp.v!==st.v){fclear(st);fnstep(st,6000)}else if(st.run&&fp.n<150000)fnstep(st,fdr?6000:700);$('fnt').textContent='Нарисовано точек: '+fp.n}requestAnimationFrame(fl2)})();
+function ext3(s){var i,e,st=s.gs,S=gsteps(st.m),k=Math.min(st.k,S.length-1),g=s.gm,a=g[0],b=g[1],c=g[2],d=g[3];
+ for(i=0;i<12;i++){e=$('gi'+i);if(document.activeElement!==e)e.value=st.m[i]}
+ $('gsm').innerHTML=staticMx(S[k].M);$('gstx').textContent='Шаг '+k+' из '+(S.length-1)+'. '+S[k].t;
+ for(i=0;i<4;i++){e=$('gj'+i);if(document.activeElement!==e)e.value=g[i]}
+ var mx1=Math.max(Math.min(a,b),Math.min(c,d)),mn1=Math.min(Math.max(a,c),Math.max(b,d)),den=a-b-c+d,p,q,v,t;
+ if(Math.abs(mx1-mn1)<1e-9||!den){v=mx1;p=Math.min(a,b)>=Math.min(c,d)?1:0;q=Math.max(a,c)<=Math.max(b,d)?1:0;t='Есть седловая точка: оптимально играть чистые стратегии. Цена игры = '+fmt(v)+'.'}
+ else{p=(d-c)/den;q=(d-b)/den;v=(a*d-b*c)/den;t='Чистой стратегии нет. А играет строку 1 с вероятностью '+Math.round(p*100)+'%, Б играет столбец 1 с вероятностью '+Math.round(q*100)+'%. Цена игры = '+fmt(v)+'. Формула: p = (d − c) / (a − b − c + d).'}
+ bars($('gmb'),['А: строка 1','А: строка 2','Б: столбец 1','Б: столбец 2'],[p,1-p,q,1-q],false);$('gmt').textContent=t;
+ gpr(s);$('fsv').textContent=fmt(s.fn.s);$('fsl').value=Math.round(s.fn.s*100);$('fnm').innerHTML=staticMx([[.85,s.fn.s],[-s.fn.s,.85]]);$('fnp').textContent=s.fn.run?'Пауза':'Продолжить'}
+/* игра и изгиб пальцем */
+function gsol(g){var a=g[0],b=g[1],c=g[2],d=g[3],mx=Math.max(Math.min(a,b),Math.min(c,d)),mn=Math.min(Math.max(a,c),Math.max(b,d)),den=a-b-c+d;
+ if(Math.abs(mx-mn)<1e-9||!den)return{p:Math.min(a,b)>=Math.min(c,d)?1:0,q:Math.max(a,c)<=Math.max(b,d)?1:0,v:mx};
+ return{p:(d-c)/den,q:(d-b)/den,v:(a*d-b*c)/den}}
+function play(r){var g=store.getState().gm,o=gsol(g),c=Math.random()<o.q?0:1;store.dispatch({type:'GP_PLAY',r:r,c:c,w:g[r*2+c]})}
+mkb('gpb','Строка 1',function(){play(0)},'p big');mkb('gpb','Строка 2',function(){play(1)},'p big');mkb('gpb','Подсказка',function(){store.dispatch({type:'GP_HINT'})});mkb('gpb','Новая игра',function(){store.dispatch({type:'GP_RESET'})});
+function gpr(s){var g=s.gm,p=s.gp,o=gsol(g),l=p.last,h='',i;
+ for(i=0;i<4;i++)h+='<div'+(l&&l[0]*2+l[1]===i?' class=hit':'')+'>'+fmt(g[i])+'</div>';
+ $('gpm').innerHTML=h;
+ $('gpt').textContent=(l?'Раунд '+p.n+'. Вы выбрали строку '+(l[0]+1)+', компьютер — столбец '+(l[1]+1)+': выигрыш '+fmt(l[2])+'. Сумма: '+fmt(p.sum)+', средний выигрыш: '+fmt(p.sum/p.n)+'. ':'Выберите строку, чтобы начать. ')+'Цена игры (средний выигрыш при лучшей игре): '+fmt(o.v)+'.'+(p.n>=10?(p.sum/p.n>=o.v-.3?' Вы играете не хуже оптимума!':' Включите подсказку: она поднимет средний выигрыш.'):'')+(p.hint?' Подсказка: выбирайте строку 1 в '+Math.round(o.p*100)+'% случаев, строку 2 — в '+Math.round((1-o.p)*100)+'%.':'')}
+var fdr=null;
+fnc.addEventListener('pointerdown',function(e){fdr={x:e.clientX,s:store.getState().fn.s};fnc.setPointerCapture(e.pointerId)});
+fnc.addEventListener('pointermove',function(e){if(!fdr)return;var w=fnc.getBoundingClientRect().width,v=Math.max(-.15,Math.min(.15,fdr.s+(e.clientX-fdr.x)/w*.4));store.dispatch({type:'FN_S',v:Math.round(v*1000)/1000})});
+['pointerup','pointercancel'].forEach(function(t){fnc.addEventListener(t,function(){fdr=null})});
+var dr=null,vx=0,vy=0;
+cc.addEventListener('pointerdown',function(e){dr=[e.clientX,e.clientY];vx=vy=0;cc.setPointerCapture(e.pointerId)});
+cc.addEventListener('pointermove',function(e){if(!dr)return;vx=(e.clientX-dr[0])*.6;vy=(e.clientY-dr[1])*.6;dr=[e.clientX,e.clientY];store.dispatch({type:'CB_DRAG',dx:vx,dy:vy})});
+['pointerup','pointercancel'].forEach(function(t){cc.addEventListener(t,function(){dr=null})});
+var bp=document.createElement('button');bp.textContent='Своё фото';bp.onclick=function(){$('cph').click()};$('cubb').appendChild(bp);
+var bd=document.createElement('button');bd.textContent='Сбросить фото';bd.onclick=function(){dtex();cube(store.getState())};$('cubb').appendChild(bd);
+$('cph').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var m=Math.min(im.width,im.height);tx.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,512,512);cube(store.getState())};im.src=rd.result};rd.readAsDataURL(f);e.target.value=''});
+(function lp(){var s=store.getState();if(s.ui.on==='cube'){if(!dr&&(Math.abs(vx)>.05||Math.abs(vy)>.05)){store.dispatch({type:'CB_DRAG',dx:vx,dy:vy});vx*=.94;vy*=.94}else if(s.cb.auto){spin=(spin+.6)%360;cube(s)}}requestAnimationFrame(lp)})();
+store.subscribe(render);render();
+var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',render);
+})();
+</script>
+</body>
+</html>
